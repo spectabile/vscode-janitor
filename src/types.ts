@@ -8,8 +8,7 @@ export type RiskLevel = 'safe' | 'permanent';
 
 export type CleanMode =
   | 'directory'
-  | 'duplicate-extensions'
-  | 'obsolete'
+  | 'extensions-cleanup'
   | 'orphaned-workspace-storage'
   | 'workspace-storage-picker'
   | 'history-workspace-picker';

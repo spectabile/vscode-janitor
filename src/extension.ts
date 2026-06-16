@@ -6,8 +6,10 @@ import { ScanResult } from './types';
 import { showCleanPanel, buildCleanPanelHtml, showDiskUsagePanel } from './webview';
 
 let statusBarItem: vscode.StatusBarItem | undefined;
+let _extensionUri: vscode.Uri;
 
 export function activate(context: vscode.ExtensionContext): void {
+  _extensionUri = context.extensionUri;
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusBarItem.command = 'maintenanceButler.clean';
   statusBarItem.tooltip = 'Maintenance Butler: Click to open cleaner';
@@ -80,7 +82,7 @@ async function runClean(): Promise<void> {
     return;
   }
 
-  await showCleanPanel(cleanable, config, multiInstall, {
+  await showCleanPanel(cleanable, config, multiInstall, _extensionUri, {
     onClean: async (selection, panel) => {
       const { selected: selectedResults, workspaceStorageMap } = selection;
 
@@ -164,7 +166,9 @@ async function runShowDiskUsage(): Promise<void> {
     async () => { results = await scanAll(installs); }
   );
 
-  showDiskUsagePanel(results, installs);
+  showDiskUsagePanel(results, installs, _extensionUri, () => {
+    vscode.commands.executeCommand('maintenanceButler.clean');
+  });
 }
 
 // ---------------------------------------------------------------------------

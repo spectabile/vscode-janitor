@@ -2,7 +2,7 @@
   "name": "maintenance-butler",
   "displayName": "Maintenance Butler",
   "description": "Reclaim disk space by cleaning VS Code caches, logs, old extension versions, and workspace history",
-  "version": "1.10.3",
+  "version": "1.10.11",
   "publisher": "spectabile",
   "license": "MIT",
   "engines": {
@@ -80,15 +80,10 @@
             "default": true,
             "description": "Clean logs: VS Code and extension host log files. Recreated on next launch."
           },
-          "maintenanceButler.cleanDuplicateExtensions": {
+          "maintenanceButler.cleanOldExtensions": {
             "type": "boolean",
             "default": true,
-            "description": "Old Extension Versions: removes older installed versions, keeps only the newest."
-          },
-          "maintenanceButler.cleanObsoleteExtensions": {
-            "type": "boolean",
-            "default": true,
-            "description": "Process .obsolete file: deletes extension folders VS Code has already marked for removal."
+            "description": "Old & Obsolete Extensions: removes older installed versions (keeps only the newest) and deletes extension folders VS Code has already flagged for removal."
           },
           "maintenanceButler.cleanCachedExtensionVSIXs": {
             "type": "boolean",

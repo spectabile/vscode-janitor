@@ -19,10 +19,8 @@ export async function cleanTarget(result: ScanResult): Promise<CleanResult> {
           await rmBestEffort(targetPath, outcome);
           outcome.itemsDeleted++;
           break;
-        case 'duplicate-extensions':
+        case 'extensions-cleanup':
           await cleanDuplicates(targetPath, outcome);
-          break;
-        case 'obsolete':
           await cleanObsolete(targetPath, outcome);
           break;
         case 'orphaned-workspace-storage':

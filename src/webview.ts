@@ -37,6 +37,8 @@ export interface CleanPanelHandlers {
 let activeCleanPanel: vscode.WebviewPanel | undefined;
 let activeCleanMsgDisposable: vscode.Disposable | undefined;
 let activeDiskUsagePanel: vscode.WebviewPanel | undefined;
+let _fontUri = '';
+let _cspSource = '';
 
 function registerCleanPanelHandler(
   panel: vscode.WebviewPanel,
@@ -63,6 +65,7 @@ export async function showCleanPanel(
   results: ScanResult[],
   config: vscode.WorkspaceConfiguration,
   multiInstall: boolean,
+  extensionUri: vscode.Uri,
   handlers: CleanPanelHandlers
 ): Promise<void> {
   if (activeCleanPanel) {
@@ -79,6 +82,14 @@ export async function showCleanPanel(
     vscode.ViewColumn.One,
     { enableScripts: true }
   );
+  panel.iconPath = {
+    light: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small.svg'),
+    dark: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small-dark.svg'),
+  };
+  if (!_fontUri) {
+    _fontUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'images', 'font-icons', 'font-icons.woff')).toString();
+    _cspSource = panel.webview.cspSource;
+  }
   panel.webview.html = buildCleanPanelHtml(results, config, multiInstall);
   activeCleanPanel = panel;
   activeCleanMsgDisposable = registerCleanPanelHandler(panel, results, handlers);
@@ -132,7 +143,12 @@ export function buildCleanPanelHtml(
 
 // ── Disk Usage Panel ──────────────────────────────────────────────────────
 
-export function showDiskUsagePanel(results: ScanResult[], installs: VSCodeInstall[]): void {
+export function showDiskUsagePanel(
+  results: ScanResult[],
+  installs: VSCodeInstall[],
+  extensionUri: vscode.Uri,
+  onOpenClean: () => void
+): void {
   if (activeDiskUsagePanel) {
     activeDiskUsagePanel.webview.html = buildDiskUsageHtml(results, installs);
     activeDiskUsagePanel.reveal(vscode.ViewColumn.One);
@@ -143,14 +159,26 @@ export function showDiskUsagePanel(results: ScanResult[], installs: VSCodeInstal
     'maintenanceButlerDiskUsage',
     'Maintenance Butler: Disk Usage',
     vscode.ViewColumn.One,
-    { enableScripts: false }
+    { enableScripts: true }
   );
+  panel.iconPath = {
+    light: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small.svg'),
+    dark: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small-dark.svg'),
+  };
+  if (!_fontUri) {
+    _fontUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'images', 'font-icons', 'font-icons.woff')).toString();
+    _cspSource = panel.webview.cspSource;
+  }
   panel.webview.html = buildDiskUsageHtml(results, installs);
   activeDiskUsagePanel = panel;
+  panel.webview.onDidReceiveMessage(msg => {
+    if (msg.type === 'openClean') onOpenClean();
+  });
   panel.onDidDispose(() => { activeDiskUsagePanel = undefined; });
 }
 
 function buildDiskUsageHtml(results: ScanResult[], installs: VSCodeInstall[]): string {
+  const nonce = generateNonce();
   let grandTotal = 0;
   const sections: string[] = [];
 
@@ -163,12 +191,10 @@ function buildDiskUsageHtml(results: ScanResult[], installs: VSCodeInstall[]): s
 
     for (const r of installResults) {
       installTotal += r.sizeBytes;
-      const isPermanent = r.target.risk === 'permanent';
       const itemsHtml = r.itemCount > 1 ? `<span class="item-count">${r.itemCount} items</span>` : '';
-      const riskHtml = isPermanent ? `<span class="risk-tag">⚠ permanent</span>` : '';
-      rows.push(`<div class="item-row${isPermanent ? ' permanent' : ''}">
-  <div class="item-meta"><span class="item-name">${esc(r.target.label)}</span>${riskHtml}</div>
-  <div class="item-right">${esc(fmtBytes(r.sizeBytes))}${itemsHtml ? ' ' + itemsHtml : ''}</div>
+      rows.push(`<div class="item-row">
+  <div class="item-meta"><span class="item-name">${esc(r.target.label)}</span></div>
+  <div class="item-right">${itemsHtml ? itemsHtml + ' ' : ''}${esc(fmtBytes(r.sizeBytes))}</div>
 </div>`);
     }
 
@@ -187,9 +213,11 @@ function buildDiskUsageHtml(results: ScanResult[], installs: VSCodeInstall[]): s
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${_cspSource};">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
+@font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
 :root {
   --mb-card-bg: var(--vscode-editorWidget-background, #1c2c35);
   --mb-card-shadow: 0 0 0 1px rgba(128, 128, 128, 0.12), 0 6px 24px rgba(0, 0, 0, 0.28);
@@ -230,10 +258,8 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
   padding: 7px 20px;
   border-bottom: 1px solid rgba(128,128,128,0.08);
 }
-.item-row.permanent .item-name { color: var(--mb-danger); }
 .item-meta { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .item-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.risk-tag { flex-shrink: 0; font-size: 0.78em; color: var(--mb-danger); opacity: 0.75; }
 .item-right {
   flex-shrink: 0; display: flex; align-items: center; gap: 8px;
   font-size: 0.9em; color: var(--vscode-descriptionForeground); white-space: nowrap;
@@ -244,6 +270,19 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
   padding: 10px 20px; font-weight: 600;
   border-top: 1px solid rgba(128,128,128,0.3); margin-top: 2px;
 }
+.btn-row { padding: 20px 0 8px; display: flex; justify-content: center; }
+.btn {
+  padding: 8px 24px; border: none; border-radius: 2px; cursor: pointer;
+  font-size: var(--vscode-font-size); font-family: var(--vscode-font-family);
+}
+.btn-primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+.btn-primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+@font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
 </style>
 </head>
 <body>
@@ -257,7 +296,20 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
   <div class="content-inner">
     ${sections.join('\n    ')}
   </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="cleanBtn"><span class="mb-icon"></span>Clean…</button>
+  </div>
 </div>
+<script nonce="${nonce}">
+(function () {
+  var vscode = acquireVsCodeApi();
+  document.getElementById('cleanBtn').addEventListener('click', function () {
+    this.disabled = true;
+    this.textContent = 'Opening…';
+    vscode.postMessage({ type: 'openClean' });
+  });
+}());
+</script>
 </body>
 </html>`;
 }
@@ -291,9 +343,11 @@ function buildHtml(items: SerializedItem[], totalBytes: number, nonce: string, r
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${_cspSource};">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
+@font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
 :root {
   --mb-card-bg: var(--vscode-editorWidget-background, #1c2c35);
   --mb-card-shadow: 0 0 0 1px rgba(128, 128, 128, 0.12), 0 6px 24px rgba(0, 0, 0, 0.28);
@@ -480,10 +534,9 @@ input[type="checkbox"]:indeterminate::after {
 .item-detail {
   font-size: 0.84em;
   color: var(--vscode-descriptionForeground);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-top: 2px;
+  white-space: normal;
+  line-height: 1.45;
 }
 
 .item-badge {
@@ -701,7 +754,7 @@ input[type="checkbox"]:indeterminate::after {
       btn.textContent = 'Nothing selected';
     } else {
       btn.disabled = false;
-      btn.textContent = 'Clean ' + s.count + ' item' + (s.count !== 1 ? 's' : '') + '  ·  ' + fmtBytes(s.totalSize);
+      btn.innerHTML = '<span class="mb-icon"></span>Clean ' + s.count + ' item' + (s.count !== 1 ? 's' : '') + '  ·  ' + fmtBytes(s.totalSize);
     }
     updateSectionBadges();
   }
@@ -996,7 +1049,7 @@ input[type="checkbox"]:indeterminate::after {
 
   // ── Footer buttons ─────────────────────────────────────────────────────────
   document.getElementById('cleanBtn').addEventListener('click', function () {
-    lastCleanBtnText = this.textContent;
+    lastCleanBtnText = this.innerHTML;
     var s = computeSelection();
     vscode.postMessage({
       type: 'clean',
@@ -1015,7 +1068,7 @@ input[type="checkbox"]:indeterminate::after {
     if (msg.type === 'cleanCancelled') {
       var btn = document.getElementById('cleanBtn');
       btn.disabled = false;
-      btn.textContent = lastCleanBtnText;
+      btn.innerHTML = lastCleanBtnText;
       var cbtn = document.getElementById('cancelBtn');
       cbtn.disabled = false;
       cbtn.style.opacity = '';

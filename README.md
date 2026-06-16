@@ -18,18 +18,17 @@ Everything in this group is rebuilt automatically by VS Code. Deleting it is lik
 
 | Target | What it is | Default |
 |--------|-----------|---------|
-| Compiled Bytecode (CachedData) | Pre-compiled V8 bytecode for VS Code's own JS files. Rebuilt on next launch. | ✅ On |
-| Code Cache | Chromium's bytecode cache for renderer processes. Rebuilt automatically. | ✅ On |
-| HTTP Cache | Cached network responses (Marketplace requests, update checks). | ✅ On |
-| WebStorage | Asset cache for extension webview panels (JS, CSS, images). | ✅ On |
-| GPU Caches | Compiled GPU shader and pipeline data (GPUCache, DawnGraphiteCache, DawnWebGPUCache, VideoDecodeStats). Rebuilt at startup. | ✅ On |
-| Crash Dumps (Crashpad) | Diagnostic crash reports. No impact on app functionality. | ✅ On |
-| Logs | VS Code and extension host log files. Fresh logs created on next launch. | ✅ On |
-| Old Extension Versions | Version folders left behind after updates. Keeps only the newest version. | ✅ On |
-| Obsolete Extensions (.obsolete) | Extension folders VS Code has already marked for removal. Processes pending removals immediately. | ✅ On |
-| Cached Extension VSIXs | Downloaded `.vsix` packages for faster reinstallation. VS Code re-downloads if needed. | Off |
-| Network Cache | Chromium network state data. Minor re-initialization on next launch. | Off |
-| Service Worker Cache | Registered service workers for webview extensions. Re-registered automatically on next webview open. | Off |
+| Compiled Bytecode (CachedData) | Pre-compiled V8 bytecode for VS Code and extensions, built on startup to reduce load time. Rebuilt automatically on the next launch. | ✅ On |
+| Code Cache | Chromium's bytecode cache for VS Code's renderer processes. Rebuilt automatically on the next launch. | ✅ On |
+| HTTP Cache | Cached network responses: Marketplace requests, gallery lookups, and update checks. Rebuilt as you use VS Code. No data loss. | ✅ On |
+| WebStorage | Asset cache for extensions that open webview panels (JS, CSS, images). Rebuilt automatically when those panels are next opened. | ✅ On |
+| GPU Caches | GPU shader and pipeline caches (GPUCache, DawnGraphiteCache, DawnWebGPUCache, VideoDecodeStats). Rebuilt during the next VS Code session. May cause a brief visual slowdown on first launch after cleaning. | ✅ On |
+| Crash Dumps (Crashpad) | Crash report files generated when VS Code or a renderer process crashes. Useful only when actively troubleshooting a crash. No operational impact. | ✅ On |
+| Logs | Log output from VS Code core, extensions, and the language server host. A new log folder is created on each launch. Useful only when actively debugging a problem. | ✅ On |
+| Old & Obsolete Extensions | Old versions linger after updates because VS Code does not always finish cleanup. The .obsolete file lists extension folders VS Code itself has marked for removal. Only the newest version of each extension is active. | ✅ On |
+| Cached Extension VSIXs | VSIX packages downloaded when installing or updating extensions. VS Code re-downloads from the Marketplace if needed. Keeping these allows reinstallation without internet access. | Off |
+| Network Cache | Chromium network state data: HSTS policies, QUIC sessions, DNS pre-fetch hints. Minor overhead to rebuild on next launch. | Off |
+| Service Worker Cache | Service worker scripts and caches registered by VS Code's webview system. Rebuilt when extensions that use webviews are next opened. | Off |
 
 ---
 
@@ -39,9 +38,9 @@ Everything in this group is rebuilt automatically by VS Code. Deleting it is lik
 
 | Target | What it is | Default |
 |--------|-----------|---------|
-| Orphaned Workspaces | Every workspace you open gets a storage folder containing open tabs, scroll positions, folded code sections, and extension state. This removes entries for project folders that **no longer exist on disk**. Active workspaces are never touched. | Off |
-| Existing/Active Workspaces | Opens a picker listing all workspace states for projects that still exist on disk. Choose exactly which ones to permanently delete. The currently open workspace is excluded automatically. | Off |
-| Timeline History | VS Code's built-in per-file version history, visible in the Timeline panel. Lets you recover earlier versions of any file you've edited. Removes entries older than `historyMaxAgeDays` (default: 30 days). | Off |
+| Orphaned Workspaces | VS Code stores editor state per project: open tabs, scroll positions, folded sections, extension data. This entry covers folders that **no longer exist on disk**. Safe to remove. Pick which ones to delete. Active workspaces are never touched. | Off |
+| Existing/Active Workspaces | Same editor state data for projects that **still exist on disk**. Deleting resets that workspace to a fresh state: useful for clearing old extension data or corrupted sessions. Pick which ones to delete. The currently open workspace is excluded automatically. | Off |
+| Timeline History | File snapshots saved by VS Code's Local History on every save, independent of Git. Grouped by project folder so you can choose what to keep. Deleted permanently and cannot be recovered. | Off |
 
 **These can accumulate gigabytes over time**, especially on long-lived installations, but they represent real work history. Enable them only if you understand what will be deleted.
 
@@ -100,15 +99,14 @@ Maintenance Butler always cleans only the installation it is running in. To clea
 | `maintenanceButler.cleanGPUCaches` | `true` | GPU shader and pipeline caches |
 | `maintenanceButler.cleanCrashpad` | `true` | Crash dump files |
 | `maintenanceButler.cleanLogs` | `true` | VS Code and extension host logs |
-| `maintenanceButler.cleanDuplicateExtensions` | `true` | Old extension versions (keeps newest) |
-| `maintenanceButler.cleanObsoleteExtensions` | `true` | Extensions marked for removal by VS Code |
+| `maintenanceButler.cleanOldExtensions` | `true` | Old extension versions and .obsolete entries |
 | `maintenanceButler.cleanCachedExtensionVSIXs` | `false` | Cached downloaded extension packages |
 | `maintenanceButler.cleanNetworkCache` | `false` | Network state cache |
 | `maintenanceButler.cleanServiceWorkerCache` | `false` | Service worker registration cache |
 | `maintenanceButler.cleanOrphanedWorkspaceStorage` | `false` | ⚠️ Workspace state for deleted projects (permanent) |
-| `maintenanceButler.cleanWorkspaceStorage` | `false` | ⚠️ Workspace picker: choose which active workspace states to permanently delete |
-| `maintenanceButler.cleanHistory` | `false` | ⚠️ Old Timeline History entries older than `historyMaxAgeDays` (permanent) |
-| `maintenanceButler.historyMaxAgeDays` | `30` | Age threshold for Local History cleanup |
+| `maintenanceButler.cleanWorkspaceStorage` | `false` | ⚠️ Workspace state picker for existing projects (permanent) |
+| `maintenanceButler.cleanHistory` | `false` | ⚠️ Timeline History picker: choose which project folders to clear (permanent) |
+| `maintenanceButler.showStatusBar` | `true` | Show the size indicator in the status bar; when disabled, no scan runs at startup |
 | `maintenanceButler.confirmPermanentDelete` | `true` | Show a confirmation dialog before permanently deleting any Your History items; set to `false` to skip confirmations |
 | `maintenanceButler.showDescriptions` | `true` | Show description text under each item in the Clean panel |
 

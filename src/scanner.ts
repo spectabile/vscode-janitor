@@ -26,12 +26,8 @@ export async function scanAll(installs: VSCodeInstall[]): Promise<ScanResult[]> 
             sizeBytes += await getDirSize(p);
           }
           itemCount = sizeBytes > 0 ? 1 : 0;
-        } else if (target.cleanMode === 'duplicate-extensions') {
-          const result = await scanDuplicateExtensions(existingPaths[0]);
-          sizeBytes = result.sizeBytes;
-          itemCount = result.count;
-        } else if (target.cleanMode === 'obsolete') {
-          const result = await scanObsolete(existingPaths[0]);
+        } else if (target.cleanMode === 'extensions-cleanup') {
+          const result = await scanExtensionsCleanup(existingPaths[0]);
           sizeBytes = result.sizeBytes;
           itemCount = result.count;
         } else if (target.cleanMode === 'orphaned-workspace-storage') {
@@ -116,6 +112,42 @@ export async function groupExtensionsByName(
     // ignore
   }
   return groups;
+}
+
+export async function scanExtensionsCleanup(
+  extensionsPath: string
+): Promise<{ sizeBytes: number; count: number }> {
+  const pathsToRemove = new Set<string>();
+
+  // Old versions (duplicates) - keep only the newest of each publisher.name
+  const groups = await groupExtensionsByName(extensionsPath);
+  for (const versions of groups.values()) {
+    if (versions.length <= 1) continue;
+    versions.sort((a, b) => compareVersions(b.version, a.version));
+    for (const old of versions.slice(1)) {
+      pathsToRemove.add(path.join(extensionsPath, old.folderName));
+    }
+  }
+
+  // Obsolete file entries - folders VS Code itself wants removed
+  const obsoleteFile = path.join(extensionsPath, '.obsolete');
+  try {
+    const content = await fs.readFile(obsoleteFile, 'utf8');
+    const obsolete: Record<string, boolean> = JSON.parse(content);
+    for (const [folderName, shouldRemove] of Object.entries(obsolete)) {
+      if (!shouldRemove) continue;
+      const folderPath = path.join(extensionsPath, folderName);
+      if (fsSync.existsSync(folderPath)) pathsToRemove.add(folderPath);
+    }
+  } catch {
+    // No .obsolete file or unreadable
+  }
+
+  let sizeBytes = 0;
+  for (const p of pathsToRemove) {
+    if (fsSync.existsSync(p)) sizeBytes += await getDirSize(p);
+  }
+  return { sizeBytes, count: pathsToRemove.size };
 }
 
 export async function scanDuplicateExtensions(

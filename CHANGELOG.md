@@ -4,6 +4,56 @@ All notable changes to Maintenance Butler will be documented here.
 
 ## [Unreleased]
 
+## [1.10.11] - 2026-06-16
+
+### Changed
+- Tab icons are now theme-aware: `icon-small.svg` (black) for light themes, `icon-small-dark.svg` (#c5c5c5) for dark themes
+
+## [1.10.10] - 2026-06-16
+
+### Changed
+- Tab icons for both webview panels switched to dedicated `icon-small.svg` (24px bow-tie)
+- Removed unused `images/icons/` folder from the VSIX
+
+## [1.10.9] - 2026-06-16
+
+### Changed
+- Both Clean buttons now display the bow-tie icon (U+E903) from `font-icons.woff`, loaded via a secure webview URI with `font-src` added to the Content Security Policy
+- `innerHTML` used to save/restore the Clean button label so the icon is preserved through cancel/restore cycles
+
+## [1.10.8] - 2026-06-16
+
+### Added
+- Clean button added to the Disk Usage panel; clicking it opens the Clean panel (or reveals it if already open)
+- Button placed directly below the results list
+
+## [1.10.7] - 2026-06-16
+
+### Fixed
+- Description text in Clean panel items was cut with an ellipsis; changed to `white-space: normal` so full text wraps naturally
+- Old & Obsolete Extensions size was double-counted when a folder appeared in both the old-versions list and `.obsolete`; scanner now collects unique paths via a `Set` before summing sizes
+
+### Changed
+- Disk Usage rows: count now appears before size (e.g. "27 items 434.4 MB") so all sizes align in the same visual column
+- Removed the "permanent" warning badge from Disk Usage rows; it is not actionable from that panel
+
+## [1.10.6] - 2026-06-16
+
+### Changed
+- README Settings table updated: added `maintenanceButler.showStatusBar`, removed defunct `maintenanceButler.historyMaxAgeDays`, replaced `cleanDuplicateExtensions` and `cleanObsoleteExtensions` with `cleanOldExtensions`, corrected `cleanHistory` description
+
+## [1.10.5] - 2026-06-16
+
+### Changed
+- Descriptions for all clean targets rewritten to be more informative; README descriptions table updated to match
+
+## [1.10.4] - 2026-06-16
+
+### Changed
+- "Old Extension Versions" and "Obsolete Extensions" merged into a single "Old & Obsolete Extensions" entry with one combined size, one setting (`cleanOldExtensions`), and one label
+- Removed `cleanDuplicateExtensions` and `cleanObsoleteExtensions` settings from `package.json`
+- Scanner uses a `Set` to deduplicate paths from both sources before calculating size, preventing double-counting
+
 ## [1.10.3] - 2026-06-16
 
 ### Changed
