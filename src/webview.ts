@@ -15,6 +15,7 @@ interface SerializedItem {
   risk: 'safe' | 'permanent';
   defaultChecked: boolean;
   isWorkspacePicker: boolean;
+  pickerItemLabel?: string;
   workspaceEntries?: {
     storagePath: string;
     projectPath: string;
@@ -113,6 +114,7 @@ export function buildCleanPanelHtml(
       risk: r.target.risk,
       defaultChecked: rememberedSet ? rememberedSet.has(key) : isEnabled,
       isWorkspacePicker: r.workspaceEntries !== undefined,
+      pickerItemLabel: r.target.cleanMode === 'history-workspace-picker' ? 'folder' : 'workspace',
     };
     if (item.isWorkspacePicker && r.workspaceEntries) {
       item.workspaceEntries = r.workspaceEntries.map(e => ({
@@ -362,6 +364,7 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
   border-radius: .8rem;
   background-color: var(--mb-card-bg);
   box-shadow: var(--mb-card-shadow);
+  padding-bottom: 20px;
 }
 
 .section-label {
@@ -407,9 +410,18 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
   padding: 7px 20px;
   cursor: pointer;
   user-select: none;
+  border-bottom: 1px dashed rgba(128, 128, 128, 0.25);
 }
 
 .item-row:hover { background: var(--vscode-list-hoverBackground); }
+
+.item-entry-wrap {
+  border-bottom: 1px dashed rgba(128, 128, 128, 0.25);
+}
+
+.item-entry-wrap .item-row {
+  border-bottom: none;
+}
 
 input[type="checkbox"] {
   -webkit-appearance: none;
@@ -511,6 +523,10 @@ input[type="checkbox"]:indeterminate::after {
   cursor: pointer;
   user-select: none;
   border-bottom: 1px dashed rgba(128, 128, 128, 0.30);
+}
+
+.ws-entry:last-child {
+  border-bottom: none;
 }
 
 .ws-entry:hover { background: var(--vscode-list-hoverBackground); }
@@ -624,11 +640,9 @@ input[type="checkbox"]:indeterminate::after {
   ITEMS.forEach(function (item) {
     if (item.defaultChecked) checked.add(item.key);
     if (item.isWorkspacePicker && item.workspaceEntries) {
-      wsChecked.set(item.key,
-        REMEMBERED_WS && REMEMBERED_WS[item.key]
-          ? new Set(REMEMBERED_WS[item.key])
-          : new Set()
-      );
+      var remembered = REMEMBERED_WS && REMEMBERED_WS[item.key] ? REMEMBERED_WS[item.key] : [];
+      var existingPaths = new Set(item.workspaceEntries.map(function(e) { return e.storagePath; }));
+      wsChecked.set(item.key, new Set(remembered.filter(function(p) { return existingPaths.has(p); })));
     }
   });
 
@@ -715,6 +729,7 @@ input[type="checkbox"]:indeterminate::after {
   document.getElementById('content').appendChild(contentInner);
   var content = contentInner;
   var lastRisk = null;
+  var currentSectionBody = null;
   var sectionInfo = {};
 
   ITEMS.forEach(function (item) {
@@ -763,10 +778,22 @@ input[type="checkbox"]:indeterminate::after {
       }
       hdr.appendChild(hdrBadge);
       content.appendChild(hdr);
+      currentSectionBody = document.createElement('div');
+      currentSectionBody.className = 'section-body';
+      content.appendChild(currentSectionBody);
       lastRisk = item.risk;
     }
 
-    // Empty state — title without checkbox, "nothing to clean" as detail
+    var itemContainer;
+    if (item.risk === 'permanent') {
+      itemContainer = document.createElement('div');
+      itemContainer.className = 'item-entry-wrap';
+      currentSectionBody.appendChild(itemContainer);
+    } else {
+      itemContainer = currentSectionBody;
+    }
+
+    // Empty state
     if (item.sizeBytes === 0 && item.itemCount === 0) {
       var emptyRow = document.createElement('div');
       emptyRow.className = 'item-row';
@@ -782,12 +809,17 @@ input[type="checkbox"]:indeterminate::after {
       if (SHOW_DESCRIPTIONS) {
         var emptyDetail = document.createElement('div');
         emptyDetail.className = 'item-detail';
-        emptyDetail.textContent = 'No items, nothing to clean';
+        emptyDetail.textContent = item.detail;
         emptyMeta.appendChild(emptyDetail);
       }
+      var emptyBadge = document.createElement('span');
+      emptyBadge.className = 'item-badge';
+      emptyBadge.textContent = 'clean';
+      emptyBadge.style.opacity = '0.45';
       emptyRow.appendChild(spacer);
       emptyRow.appendChild(emptyMeta);
-      content.appendChild(emptyRow);
+      emptyRow.appendChild(emptyBadge);
+      itemContainer.appendChild(emptyRow);
       return;
     }
 
@@ -823,10 +855,10 @@ input[type="checkbox"]:indeterminate::after {
       row.appendChild(collapseIcon);
       row.appendChild(meta);
       row.appendChild(badge);
-      content.appendChild(row);
+      itemContainer.appendChild(row);
 
       var accordion = buildWsAccordion(item, badge);
-      content.appendChild(accordion);
+      itemContainer.appendChild(accordion);
       if (wsInitPaths.size > 0) accordion.classList.add('open');
 
       row.addEventListener('click', function () {
@@ -849,7 +881,7 @@ input[type="checkbox"]:indeterminate::after {
       row.appendChild(cb);
       row.appendChild(meta);
       row.appendChild(badge);
-      content.appendChild(row);
+      itemContainer.appendChild(row);
 
       var handleToggle = function () {
         if (cb.checked) {
@@ -894,7 +926,9 @@ input[type="checkbox"]:indeterminate::after {
     var saLabel = document.createElement('span');
     saLabel.className = 'ws-entry-path';
     saLabel.style.fontWeight = '500';
-    saLabel.textContent = 'Select All  (' + entries.length + ' workspace' + (entries.length !== 1 ? 's' : '') + ')';
+    saLabel.style.fontSize = '1em';
+    var pickerLabel = item.pickerItemLabel || 'workspace';
+    saLabel.textContent = 'Select All  (' + entries.length + ' ' + pickerLabel + (entries.length !== 1 ? 's' : '') + ')';
     saRow.appendChild(saCb);
     saRow.appendChild(saLabel);
     container.appendChild(saRow);

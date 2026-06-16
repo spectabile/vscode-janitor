@@ -6,13 +6,15 @@ import { VSCodeInstall, TargetDef, ScanResult, WorkspaceEntry } from './types';
 import { TARGETS } from './targets';
 
 export async function scanAll(installs: VSCodeInstall[]): Promise<ScanResult[]> {
-  const config = vscode.workspace.getConfiguration('maintenanceButler');
   const results: ScanResult[] = [];
 
   for (const install of installs) {
     for (const target of TARGETS) {
       const existingPaths = target.getPaths(install).filter(p => fsSync.existsSync(p));
-      if (existingPaths.length === 0) continue;
+      if (existingPaths.length === 0) {
+        results.push({ target, install, paths: [], sizeBytes: 0, itemCount: 0 });
+        continue;
+      }
 
       let sizeBytes = 0;
       let itemCount = 0;
@@ -46,11 +48,12 @@ export async function scanAll(installs: VSCodeInstall[]): Promise<ScanResult[]> 
           for (const e of active) sizeBytes += e.sizeBytes;
           itemCount = active.length;
           workspaceEntries = active;
-        } else if (target.cleanMode === 'history-age') {
-          const maxAgeDays: number = config.get('historyMaxAgeDays', 30);
-          const old = await findOldHistoryFolders(existingPaths[0], maxAgeDays);
-          for (const p of old) sizeBytes += await getDirSize(p);
-          itemCount = old.length;
+        } else if (target.cleanMode === 'history-workspace-picker') {
+          const wsStoragePath = path.join(install.userDataPath, 'User', 'workspaceStorage');
+          const entries = await findHistoryByWorkspace(existingPaths[0], wsStoragePath);
+          for (const e of entries) sizeBytes += e.sizeBytes;
+          itemCount = entries.length;
+          workspaceEntries = entries;
         }
       } catch {
         continue;
@@ -294,36 +297,123 @@ export async function findAllWorkspaceEntries(
   return entries;
 }
 
-// --- Old history folders ---
+// --- History by workspace ---
 
-export async function findOldHistoryFolders(
+export async function findHistoryByWorkspace(
   historyPath: string,
-  maxAgeDays: number
-): Promise<string[]> {
-  const cutoff = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
-  const old: string[] = [];
+  workspaceStoragePath: string
+): Promise<WorkspaceEntry[]> {
+  const knownWorkspaces = await buildKnownWorkspacePaths(workspaceStoragePath);
+  const groups = new Map<string, { hashFolders: string[]; sizeBytes: number }>();
+
   try {
     const topEntries = await fs.readdir(historyPath, { withFileTypes: true });
-    for (const top of topEntries) {
-      if (!top.isDirectory()) continue;
-      const topPath = path.join(historyPath, top.name);
-      const subEntries = await fs.readdir(topPath, { withFileTypes: true }).catch(() => []);
-      if (subEntries.length === 0) continue;
+    const BATCH = 32;
 
-      let allOld = true;
-      for (const sub of subEntries) {
-        const stat = await fs.stat(path.join(topPath, sub.name)).catch(() => null);
-        if (stat && stat.mtimeMs > cutoff) {
-          allOld = false;
-          break;
-        }
-      }
-      if (allOld) old.push(topPath);
+    for (let i = 0; i < topEntries.length; i += BATCH) {
+      await Promise.all(
+        topEntries.slice(i, i + BATCH).map(async (entry) => {
+          if (!entry.isDirectory()) return;
+          const hashPath = path.join(historyPath, entry.name);
+          const entriesJson = path.join(hashPath, 'entries.json');
+          let workspaceKey = '(no workspace)';
+
+          try {
+            const content = await fs.readFile(entriesJson, 'utf8');
+            const data = JSON.parse(content) as Record<string, unknown>;
+            const resource = data['resource'];
+            if (typeof resource === 'string') {
+              const filePath = uriToPath(resource);
+              if (filePath) {
+                workspaceKey = matchWorkspaceRoot(filePath, knownWorkspaces)
+                  ?? deriveProjectRoot(filePath)
+                  ?? workspaceKey;
+              }
+            }
+          } catch {
+            // Unreadable entries.json — stays in (no workspace)
+          }
+
+          const size = await getDirSize(hashPath);
+          const group = groups.get(workspaceKey) ?? { hashFolders: [], sizeBytes: 0 };
+          group.hashFolders.push(hashPath);
+          group.sizeBytes += size;
+          groups.set(workspaceKey, group);
+        })
+      );
     }
   } catch {
     // ignore
   }
-  return old;
+
+  const entries: WorkspaceEntry[] = [];
+  for (const [projectPath, { hashFolders, sizeBytes }] of groups) {
+    const isKnown = projectPath !== '(no workspace)';
+    entries.push({
+      storagePath: projectPath,
+      projectPath,
+      isOrphaned: isKnown && !fsSync.existsSync(projectPath),
+      sizeBytes,
+      hashFolders,
+    });
+  }
+
+  return entries.sort((a, b) => b.sizeBytes - a.sizeBytes);
+}
+
+async function buildKnownWorkspacePaths(workspaceStoragePath: string): Promise<string[]> {
+  const known: string[] = [];
+  try {
+    const dirs = await fs.readdir(workspaceStoragePath, { withFileTypes: true });
+    await Promise.all(
+      dirs.map(async (dir) => {
+        if (!dir.isDirectory()) return;
+        const wsJson = path.join(workspaceStoragePath, dir.name, 'workspace.json');
+        try {
+          const content = await fs.readFile(wsJson, 'utf8');
+          const data = JSON.parse(content) as Record<string, unknown>;
+          const raw = data['folder'] ?? data['configuration'] ?? data['workspace'];
+          let rawUri: string | null = null;
+          if (typeof raw === 'string') {
+            rawUri = raw;
+          } else if (typeof raw === 'object' && raw !== null) {
+            const obj = raw as Record<string, unknown>;
+            if (typeof obj['external'] === 'string') rawUri = obj['external'];
+            else if (typeof obj['uri'] === 'string') rawUri = obj['uri'];
+            else if (typeof obj['scheme'] === 'string' && typeof obj['path'] === 'string') {
+              const auth = typeof obj['authority'] === 'string' ? obj['authority'] : '';
+              rawUri = `${obj['scheme']}://${auth}${obj['path']}`;
+            }
+          }
+          if (!rawUri) return;
+          const p = uriToPath(rawUri);
+          if (p) known.push(p);
+        } catch { /* skip */ }
+      })
+    );
+  } catch { /* ignore */ }
+  return known.sort((a, b) => b.length - a.length);
+}
+
+function matchWorkspaceRoot(filePath: string, workspaces: string[]): string | null {
+  const fp = filePath.toLowerCase().replace(/\\/g, '/');
+  for (const ws of workspaces) {
+    const lower = ws.toLowerCase().replace(/\\/g, '/');
+    if (fp.startsWith(lower + '/') || fp === lower) {
+      return ws;
+    }
+  }
+  return null;
+}
+
+function deriveProjectRoot(filePath: string): string | null {
+  const parts = filePath.replace(/\\/g, '/').split('/');
+  // Windows path: ["d:", "web", "squarelabel-cms", "src", "file.ts"] -> "d:/web/squarelabel-cms"
+  if (/^[a-zA-Z]:$/.test(parts[0])) {
+    return parts.length >= 3 ? `${parts[0]}/${parts[1]}/${parts[2]}` : null;
+  }
+  // Mac/Linux path: ["", "Users", "sorin", "projects", "myapp", "file.ts"] -> "/Users/sorin/projects/myapp"
+  return parts.length >= 6 ? `/${parts[1]}/${parts[2]}/${parts[3]}/${parts[4]}` : null;
 }
 
 // --- Helpers ---

@@ -12,13 +12,14 @@ export type CleanMode =
   | 'obsolete'
   | 'orphaned-workspace-storage'
   | 'workspace-storage-picker'
-  | 'history-age';
+  | 'history-workspace-picker';
 
 export interface WorkspaceEntry {
   storagePath: string;
   projectPath: string;
   isOrphaned: boolean;
   sizeBytes: number;
+  hashFolders?: string[];
 }
 
 export interface TargetDef {

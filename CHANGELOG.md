@@ -4,6 +4,59 @@ All notable changes to Maintenance Butler will be documented here.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-06-16
+
+### Fixed
+- Double border at the bottom of an open accordion: `.ws-entry:last-child` no longer has a bottom border, leaving only the `.item-entry-wrap` wrapper separator visible
+- "Select All" label size increased to `1em` (was `0.84em`) - clearly distinguishable from the `0.84em` sub-entries below it
+
+## [1.10.0] - 2026-06-16
+
+### Changed
+- **Webview layout restructure** - each section's items are now wrapped in a `.section-body` container; in "YOUR HISTORY", each option (header row + accordion) is wrapped in an `.item-entry-wrap` so the dashed separator appears below the full option group, not between the row and the open accordion
+- `.content-inner` gets `padding-bottom: 20px` - last option no longer touches the card bottom edge
+
+## [1.9.9] - 2026-06-16
+
+### Changed
+- Empty items (nothing to clean) now display the option's description text instead of the generic "No items, nothing to clean"
+- Dashed separator lines added between all rows in the "Caches & Logs" section, matching the sub-entry style used in accordion pickers
+
+## [1.9.8] - 2026-06-15
+
+### Changed
+- Timeline History detail text updated to "grouped by folder. Pick which folders to delete history for."
+- Empty items (zero size and count) now remain visible after cleaning with a faint "clean" badge instead of disappearing from the list
+
+### Fixed
+- Items disappearing from the Clean panel after a clean: when VS Code removes an emptied directory, the next scan no longer skips that target entirely; a zero-result entry is pushed so the item stays visible
+
+## [1.9.7] - 2026-06-15
+
+### Changed
+- Timeline History accordion uses "folder" / "folders" label instead of "workspace" / "workspaces" to differentiate from the Workspace Storage pickers
+
+## [1.9.6] - 2026-06-15
+
+### Fixed
+- "(no workspace)" bucket size inflated to 300+ MB: `buildKnownWorkspacePaths` now handles the modern VS Code URI object format `{scheme: "file", path: "..."}` that was previously unrecognised; bucket typically drops below 2 MB
+- Path-based fallback heuristic (`deriveProjectRoot`) added: history files with no workspace.json match are grouped by project root - depth 3 from drive root on Windows, depth 4 from filesystem root on Mac/Linux
+
+## [1.9.5] - 2026-06-15
+
+### Added
+- **Timeline History workspace picker** - Local History is now grouped by folder (project root) instead of deleted by age; a collapsible accordion lets you select which folders to clear history for; folder matching cross-references workspace storage `entries.json` URIs with a path-based fallback for unmatched files
+- Scan speed improvement: reading `entries.json` per hash folder is approximately 4x faster than per-file stat calls and covers all history regardless of age
+
+### Removed
+- `historyMaxAgeDays` setting removed - replaced by the folder picker UI
+- Age-based `cleanHistory()` function and `history-age` CleanMode replaced with `history-workspace-picker`
+
+## [1.9.4] - 2026-06-14
+
+### Fixed
+- Post-clean "Scan Again" state not reset correctly: returning from the results screen via "Scan Again" could leave section checkboxes in indeterminate state and the footer button showing the previous "Clean N items" text even with nothing selected; both now reflect actual selection state on re-render
+
 ## [1.9.3] — 2026-06-14
 
 ### Fixed

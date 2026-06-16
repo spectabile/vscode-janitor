@@ -74,12 +74,8 @@ async function runClean(): Promise<void> {
   const config = vscode.workspace.getConfiguration('maintenanceButler');
   const multiInstall = installs.length > 1;
 
-  // Include items that have content OR that the user has explicitly enabled in settings
-  const cleanable = results.filter(r =>
-    r.sizeBytes > 0 || r.itemCount > 0 ||
-    config.get<boolean>(r.target.configKey, r.target.defaultEnabled)
-  );
-  if (cleanable.length === 0) {
+  const cleanable = results;
+  if (cleanable.every(r => r.sizeBytes === 0 && r.itemCount === 0)) {
     vscode.window.showInformationMessage('Maintenance Butler: Nothing to clean — already tidy!');
     return;
   }
@@ -110,17 +106,29 @@ async function runClean(): Promise<void> {
 
       panel.webview.postMessage({ type: 'cleanStart' });
 
-      const historyMaxAgeDays: number = config.get('historyMaxAgeDays', 30);
       let totalFreed = 0;
       const allErrors: string[] = [];
 
       for (const scanResult of selectedResults) {
         const itemKey = `${scanResult.target.id}:${scanResult.install.name}`;
         const pickerPaths = workspaceStorageMap?.[itemKey];
-        const effectiveScanResult = pickerPaths?.length
-          ? { ...scanResult, paths: pickerPaths }
-          : scanResult;
-        const result = await cleanTarget(effectiveScanResult, { historyMaxAgeDays });
+        let effectiveScanResult = scanResult;
+        if (pickerPaths?.length) {
+          if (scanResult.target.cleanMode === 'history-workspace-picker') {
+            const allHashFolders: string[] = [];
+            for (const entry of scanResult.workspaceEntries ?? []) {
+              if (pickerPaths.includes(entry.storagePath) && entry.hashFolders?.length) {
+                allHashFolders.push(...entry.hashFolders);
+              }
+            }
+            if (allHashFolders.length) {
+              effectiveScanResult = { ...scanResult, paths: allHashFolders };
+            }
+          } else {
+            effectiveScanResult = { ...scanResult, paths: pickerPaths };
+          }
+        }
+        const result = await cleanTarget(effectiveScanResult);
         totalFreed += result.bytesFreed;
         allErrors.push(...result.errors);
       }
@@ -136,11 +144,7 @@ async function runClean(): Promise<void> {
         async () => { newResults = await scanAll(installs); }
       );
       const newConfig = vscode.workspace.getConfiguration('maintenanceButler');
-      const newCleanable = newResults.filter(r =>
-        r.sizeBytes > 0 || r.itemCount > 0 ||
-        newConfig.get<boolean>(r.target.configKey, r.target.defaultEnabled)
-      );
-      panel.webview.html = buildCleanPanelHtml(newCleanable, newConfig, multiInstall, rememberedState);
+      panel.webview.html = buildCleanPanelHtml(newResults, newConfig, multiInstall, rememberedState);
     },
   });
 }

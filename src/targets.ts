@@ -131,11 +131,11 @@ export const TARGETS: TargetDef[] = [
     id: 'history',
     configKey: 'cleanHistory',
     label: 'Timeline History',
-    detail: 'File snapshots visible in the Timeline panel — entries older than <strong>historyMaxAgeDays</strong> days will be deleted',
+    detail: 'File snapshots visible in the Timeline panel, grouped by folder. Pick which folders to delete history for.',
     risk: 'permanent',
     warning: 'Permanently deletes file history snapshots from the Timeline panel. These cannot be recovered.',
     defaultEnabled: false,
-    cleanMode: 'history-age',
+    cleanMode: 'history-workspace-picker',
     getPaths: (i: VSCodeInstall) => [path.join(i.userDataPath, 'User', 'History')],
   },
   {

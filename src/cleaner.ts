@@ -6,14 +6,9 @@ import {
   getDirSize,
   groupExtensionsByName,
   compareVersions,
-  findOldHistoryFolders,
 } from './scanner';
 
-export interface CleanOptions {
-  historyMaxAgeDays: number;
-}
-
-export async function cleanTarget(result: ScanResult, options: CleanOptions): Promise<CleanResult> {
+export async function cleanTarget(result: ScanResult): Promise<CleanResult> {
   const outcome: CleanResult = { bytesFreed: 0, itemsDeleted: 0, errors: [] };
 
   for (const targetPath of result.paths) {
@@ -41,8 +36,10 @@ export async function cleanTarget(result: ScanResult, options: CleanOptions): Pr
           await fs.rm(targetPath, { recursive: true, force: true });
           outcome.itemsDeleted++;
           break;
-        case 'history-age':
-          await cleanHistory(targetPath, options.historyMaxAgeDays, outcome);
+        case 'history-workspace-picker':
+          outcome.bytesFreed += await getDirSize(targetPath);
+          await fs.rm(targetPath, { recursive: true, force: true });
+          outcome.itemsDeleted++;
           break;
       }
     } catch (err) {
@@ -121,19 +118,3 @@ async function rmBestEffort(dirPath: string, outcome: CleanResult): Promise<void
   try { await fs.rmdir(dirPath); } catch { /* not empty — fine */ }
 }
 
-async function cleanHistory(
-  historyPath: string,
-  maxAgeDays: number,
-  outcome: CleanResult
-): Promise<void> {
-  const oldFolders = await findOldHistoryFolders(historyPath, maxAgeDays);
-  for (const folderPath of oldFolders) {
-    try {
-      outcome.bytesFreed += await getDirSize(folderPath);
-      await fs.rm(folderPath, { recursive: true, force: true });
-      outcome.itemsDeleted++;
-    } catch (err) {
-      outcome.errors.push(`${path.basename(folderPath)}: ${String(err)}`);
-    }
-  }
-}

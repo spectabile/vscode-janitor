@@ -2,7 +2,7 @@
   "name": "maintenance-butler",
   "displayName": "Maintenance Butler",
   "description": "Reclaim disk space by cleaning VS Code caches, logs, old extension versions, and workspace history",
-  "version": "1.9.3",
+  "version": "1.10.1",
   "publisher": "spectabile",
   "license": "MIT",
   "engines": {
@@ -123,19 +123,13 @@
           "maintenanceButler.cleanHistory": {
             "type": "boolean",
             "default": false,
-            "description": "⚠️ Remove old Local History entries (Timeline panel) — permanently deletes file snapshots older than historyMaxAgeDays. Cannot be recovered."
+            "description": "⚠️ Clean Timeline History — opens a workspace picker showing file history snapshots grouped by project. Pick which workspaces to permanently delete history for. Cannot be recovered."
           }
         }
       },
       {
         "title": "General",
         "properties": {
-          "maintenanceButler.historyMaxAgeDays": {
-            "type": "number",
-            "default": 30,
-            "minimum": 1,
-            "description": "Local History entries older than this many days will be deleted when cleanHistory is enabled."
-          },
           "maintenanceButler.confirmPermanentDelete": {
             "type": "boolean",
             "default": true,

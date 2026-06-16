@@ -127,3 +127,7 @@ By using Maintenance Butler you confirm that you have read the documentation, un
 ## License
 
 MIT — see [LICENSE](LICENSE)
+
+---
+
+*Built with the help of [Claude Code](https://claude.ai/code) (Anthropic).*
