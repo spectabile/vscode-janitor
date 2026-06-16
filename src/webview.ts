@@ -75,7 +75,7 @@ export async function showCleanPanel(
 
   const panel = vscode.window.createWebviewPanel(
     'maintenanceButlerClean',
-    'Maintenance Butler — Clean',
+    'Maintenance Butler: Clean',
     vscode.ViewColumn.One,
     { enableScripts: true }
   );
@@ -141,7 +141,7 @@ export function showDiskUsagePanel(results: ScanResult[], installs: VSCodeInstal
 
   const panel = vscode.window.createWebviewPanel(
     'maintenanceButlerDiskUsage',
-    'Maintenance Butler — Disk Usage',
+    'Maintenance Butler: Disk Usage',
     vscode.ViewColumn.One,
     { enableScripts: false }
   );
@@ -249,7 +249,7 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
 <body>
 <div class="page-header">
   <div class="page-header-inner">
-    <div class="page-title">Maintenance Butler — Disk Usage</div>
+    <div class="page-title">Maintenance Butler: Disk Usage</div>
     <div class="page-subtitle">Grand total: ${esc(fmtBytes(grandTotal))}</div>
   </div>
 </div>
@@ -442,14 +442,14 @@ input[type="checkbox"]:indeterminate {
 input[type="checkbox"]:checked::after {
   content: '';
   position: absolute;
-  left: 21%;
-  top: 8%;
-  width: 28%;
-  height: 56%;
+  inset: 0;
+  margin: auto;
+  width: 30%;
+  height: 55%;
   border: 1.5px solid #fff;
   border-top: none;
   border-left: none;
-  transform: rotate(45deg);
+  transform: translateY(-10%) rotate(43deg);
 }
 input[type="checkbox"]:indeterminate::after {
   content: '';
@@ -611,7 +611,7 @@ input[type="checkbox"]:indeterminate::after {
 
 <div class="page-header">
   <div class="page-header-inner">
-    <div class="page-title">Maintenance Butler — Clean</div>
+    <div class="page-title">Maintenance Butler: Clean</div>
     <div class="page-subtitle">${totalStr} to reclaim</div>
   </div>
 </div>
@@ -742,8 +742,8 @@ input[type="checkbox"]:indeterminate::after {
       hdr.className = 'section-label' + (item.risk === 'permanent' ? ' danger' : '');
       var hdrText = document.createElement('span');
       hdrText.textContent = item.risk === 'permanent'
-        ? '⚠️  Your History — permanently deleted, cannot be recovered'
-        : 'Caches & Logs — auto-regenerated, safe to clean';
+        ? '⚠️  Your History: permanently deleted, cannot be recovered'
+        : 'Caches & Logs: auto-regenerated, safe to clean';
       var hdrBadge = document.createElement('span');
       hdrBadge.className = 'section-badge' + (item.risk === 'permanent' ? ' danger' : '');
       if (item.risk === 'safe') {
@@ -846,7 +846,7 @@ input[type="checkbox"]:indeterminate::after {
     badge.className = 'item-badge';
 
     if (item.isWorkspacePicker) {
-      // Collapse toggle — not a clean candidate itself; sub-entries drive the count
+      // Collapse toggle - not a clean candidate itself; sub-entries drive the count
       var collapseIcon = document.createElement('span');
       collapseIcon.style.cssText = 'flex-shrink:0;width:14px;text-align:center;font-size:0.75em;color:var(--vscode-descriptionForeground);user-select:none';
       var wsInitPaths = wsChecked.get(item.key) || new Set();

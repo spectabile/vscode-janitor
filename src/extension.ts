@@ -10,7 +10,7 @@ let statusBarItem: vscode.StatusBarItem | undefined;
 export function activate(context: vscode.ExtensionContext): void {
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusBarItem.command = 'maintenanceButler.clean';
-  statusBarItem.tooltip = 'Maintenance Butler — Click to open cleaner';
+  statusBarItem.tooltip = 'Maintenance Butler: Click to open cleaner';
   context.subscriptions.push(statusBarItem);
 
   context.subscriptions.push(
@@ -45,12 +45,12 @@ async function refreshStatusBar(): Promise<void> {
     statusBarItem.hide();
     return;
   }
-  statusBarItem.text = '$(maintenance-butler-icon) …';
+  statusBarItem.text = '$(maintenance-butler-icon) …';
   statusBarItem.show();
   try {
     const results = await scanAll(installs);
     const total = results.reduce((sum, r) => sum + r.sizeBytes, 0);
-    statusBarItem.text = total > 0 ? `$(maintenance-butler-icon) ${formatBytes(total)}` : '$(maintenance-butler-icon) Clean';
+    statusBarItem.text = total > 0 ? `$(maintenance-butler-icon) ${formatBytes(total)}` : '$(maintenance-butler-icon) Clean';
   } catch {
     statusBarItem.hide();
   }
@@ -76,7 +76,7 @@ async function runClean(): Promise<void> {
 
   const cleanable = results;
   if (cleanable.every(r => r.sizeBytes === 0 && r.itemCount === 0)) {
-    vscode.window.showInformationMessage('Maintenance Butler: Nothing to clean — already tidy!');
+    vscode.window.showInformationMessage('Maintenance Butler: Nothing to clean, already tidy!');
     return;
   }
 
@@ -89,11 +89,11 @@ async function runClean(): Promise<void> {
         const permanent = selectedResults.filter(r => r.target.risk === 'permanent' && !!r.target.warning);
         if (permanent.length > 0) {
           const lines = permanent.map(r => {
-            const note = r.target.warning ?? 'Permanently deleted — cannot be recovered.';
+            const note = r.target.warning ?? 'Permanently deleted - cannot be recovered.';
             return `• ${r.target.label}: ${note}`;
           }).join('\n');
           const choice = await vscode.window.showWarningMessage(
-            `WARNING — Permanent deletion!\n\nThe following cannot be recovered after cleaning:\n\n${lines}\n\nAre you sure you want to continue?`,
+            `WARNING: Permanent deletion!\n\nThe following cannot be recovered after cleaning:\n\n${lines}\n\nAre you sure you want to continue?`,
             { modal: true },
             'Yes, delete permanently'
           );

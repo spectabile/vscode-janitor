@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import { VSCodeInstall } from './types';
 
 export function detectInstalls(): VSCodeInstall[] {
-  // Always return exactly the install that is currently running — never touch other installs.
+  // Always return exactly the install that is currently running - never touch other installs.
   // Users run the command in each install they want to clean.
 
   // Portable: VS Code sets VSCODE_PORTABLE automatically when running in portable mode
@@ -18,7 +18,7 @@ export function detectInstalls(): VSCodeInstall[] {
     }
   }
 
-  // Standard or Insiders — detected via vscode.env.appName
+  // Standard or Insiders - detected via vscode.env.appName
   const isInsiders = vscode.env.appName.toLowerCase().includes('insiders');
   const appFolder = isInsiders ? 'Code - Insiders' : 'Code';
   const install = getInstallPaths(appFolder);

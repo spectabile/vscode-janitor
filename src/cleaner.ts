@@ -85,7 +85,7 @@ async function cleanObsolete(extensionsPath: string, outcome: CleanResult): Prom
     await fs.unlink(obsoleteFile);
     outcome.itemsDeleted++;
   } catch {
-    // No .obsolete file or nothing to process — not an error
+    // No .obsolete file or nothing to process - not an error
   }
 }
 
@@ -111,10 +111,10 @@ async function rmBestEffort(dirPath: string, outcome: CleanResult): Promise<void
         if (err?.code !== 'EBUSY' && err?.code !== 'EPERM' && err?.code !== 'EACCES') {
           outcome.errors.push(`${entry.name}: ${String(err)}`);
         }
-        // EBUSY / EPERM / EACCES = file locked by running VS Code — skip silently
+        // EBUSY / EPERM / EACCES = file locked by running VS Code - skip silently
       }
     }
   }
-  try { await fs.rmdir(dirPath); } catch { /* not empty — fine */ }
+  try { await fs.rmdir(dirPath); } catch { /* not empty - fine */ }
 }
 

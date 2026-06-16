@@ -197,7 +197,7 @@ export async function findOrphanedWorkspaceFolders(storagePath: string): Promise
             orphans.push(entryPath);
           }
         } catch {
-          // Unreadable or missing workspace.json — skip to avoid false positives
+          // Unreadable or missing workspace.json - skip to avoid false positives
         }
       })
     );
@@ -247,7 +247,7 @@ export async function findAllWorkspaceEntries(
             // VS Code serializes URIs as plain strings (old) or as vscode.Uri objects
             // (new). Objects carry the string form in 'external', or can be reconstructed
             // from 'scheme'+'path'. If no string can be extracted, treat as active/remote
-            // (same as non-file: URIs) rather than orphaned — we simply can't verify it.
+            // (same as non-file: URIs) rather than orphaned - we simply can't verify it.
             let rawUri: string | null = null;
             if (typeof raw === 'string') {
               rawUri = raw;
@@ -267,7 +267,7 @@ export async function findAllWorkspaceEntries(
               projectPath = '(empty workspace.json)';
               isOrphaned = true;
             } else if (!rawUri) {
-              // Object URI in unrecognized format — cannot verify, treat as active
+              // Object URI in unrecognized format - cannot verify, treat as active
               projectPath = '(unverifiable workspace)';
               isOrphaned = false;
             } else {
@@ -277,7 +277,7 @@ export async function findAllWorkspaceEntries(
                 isOrphaned = !fsSync.existsSync(filePath);
                 projectPath = filePath;
               } else {
-                // Non-file: URI — remote workspace (WSL, SSH, container, Codespace…)
+                // Non-file: URI - remote workspace (WSL, SSH, container, Codespace…)
                 projectPath = rawUri;
                 isOrphaned = false;
               }
@@ -331,7 +331,7 @@ export async function findHistoryByWorkspace(
               }
             }
           } catch {
-            // Unreadable entries.json — stays in (no workspace)
+            // Unreadable entries.json - stays in (no workspace)
           }
 
           const size = await getDirSize(hashPath);
@@ -453,7 +453,7 @@ function uriToPath(uri: string): string | null {
     const url = new URL(uri);
     if (url.protocol !== 'file:') return null;
     let p = decodeURIComponent(url.pathname);
-    // On Windows, URL pathname starts with /C:/ — strip leading slash
+    // On Windows, URL pathname starts with /C:/ - strip leading slash
     if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(p)) {
       p = p.substring(1);
     }

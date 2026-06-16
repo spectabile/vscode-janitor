@@ -2,7 +2,7 @@
   "name": "maintenance-butler",
   "displayName": "Maintenance Butler",
   "description": "Reclaim disk space by cleaning VS Code caches, logs, old extension versions, and workspace history",
-  "version": "1.10.1",
+  "version": "1.10.3",
   "publisher": "spectabile",
   "license": "MIT",
   "engines": {
@@ -48,62 +48,62 @@
           "maintenanceButler.cleanCachedData": {
             "type": "boolean",
             "default": true,
-            "description": "Clean CachedData — V8 bytecode cache. Auto-regenerated on next launch."
+            "description": "Clean CachedData: V8 bytecode cache. Auto-regenerated on next launch."
           },
           "maintenanceButler.cleanCodeCache": {
             "type": "boolean",
             "default": true,
-            "description": "Clean Code Cache — Chromium bytecode cache. Auto-regenerated."
+            "description": "Clean Code Cache: Chromium bytecode cache. Auto-regenerated."
           },
           "maintenanceButler.cleanHttpCache": {
             "type": "boolean",
             "default": true,
-            "description": "Clean HTTP Cache — network request cache. Like clearing browser cache."
+            "description": "Clean HTTP Cache: network request cache. Like clearing browser cache."
           },
           "maintenanceButler.cleanWebStorage": {
             "type": "boolean",
             "default": true,
-            "description": "Clean WebStorage — webview asset cache. Auto-regenerated."
+            "description": "Clean WebStorage: webview asset cache. Auto-regenerated."
           },
           "maintenanceButler.cleanGPUCaches": {
             "type": "boolean",
             "default": true,
-            "description": "Clean GPU caches — GPUCache, DawnGraphiteCache, DawnWebGPUCache, VideoDecodeStats. Auto-regenerated."
+            "description": "Clean GPU caches: GPUCache, DawnGraphiteCache, DawnWebGPUCache, VideoDecodeStats. Auto-regenerated."
           },
           "maintenanceButler.cleanCrashpad": {
             "type": "boolean",
             "default": true,
-            "description": "Clean Crashpad — crash dump files. Diagnostic only, no app impact."
+            "description": "Clean Crashpad: crash dump files. Diagnostic only, no app impact."
           },
           "maintenanceButler.cleanLogs": {
             "type": "boolean",
             "default": true,
-            "description": "Clean logs — VS Code and extension host log files. Recreated on next launch."
+            "description": "Clean logs: VS Code and extension host log files. Recreated on next launch."
           },
           "maintenanceButler.cleanDuplicateExtensions": {
             "type": "boolean",
             "default": true,
-            "description": "Old Extension Versions — removes older installed versions, keeps only the newest."
+            "description": "Old Extension Versions: removes older installed versions, keeps only the newest."
           },
           "maintenanceButler.cleanObsoleteExtensions": {
             "type": "boolean",
             "default": true,
-            "description": "Process .obsolete file — deletes extension folders VS Code has already marked for removal."
+            "description": "Process .obsolete file: deletes extension folders VS Code has already marked for removal."
           },
           "maintenanceButler.cleanCachedExtensionVSIXs": {
             "type": "boolean",
             "default": false,
-            "description": "Clean CachedExtensionVSIXs — cached downloaded extension packages. VS Code re-downloads if needed."
+            "description": "Clean CachedExtensionVSIXs: cached downloaded extension packages. VS Code re-downloads if needed."
           },
           "maintenanceButler.cleanNetworkCache": {
             "type": "boolean",
             "default": false,
-            "description": "Clean Network cache — minor re-initialization on next VS Code launch."
+            "description": "Clean Network cache: minor re-initialization on next VS Code launch."
           },
           "maintenanceButler.cleanServiceWorkerCache": {
             "type": "boolean",
             "default": false,
-            "description": "Clean Service Worker cache — webview extensions re-fetch resources on next webview open."
+            "description": "Clean Service Worker cache: webview extensions re-fetch resources on next webview open."
           }
         }
       },
@@ -113,17 +113,17 @@
           "maintenanceButler.cleanOrphanedWorkspaceStorage": {
             "type": "boolean",
             "default": false,
-            "description": "⚠️ Remove orphaned workspace storage — permanently deletes saved workspace state (open tabs, scroll positions, extension data) for project folders that no longer exist on disk."
+            "description": "⚠️ Remove orphaned workspace storage: permanently deletes saved workspace state (open tabs, scroll positions, extension data) for project folders that no longer exist on disk."
           },
           "maintenanceButler.cleanWorkspaceStorage": {
             "type": "boolean",
             "default": false,
-            "description": "⚠️ Workspace Storage picker — opens a list of all workspace states so you can choose which ones to permanently delete. Currently open workspace is excluded automatically."
+            "description": "⚠️ Workspace Storage picker: opens a list of all workspace states so you can choose which ones to permanently delete. Currently open workspace is excluded automatically."
           },
           "maintenanceButler.cleanHistory": {
             "type": "boolean",
             "default": false,
-            "description": "⚠️ Clean Timeline History — opens a workspace picker showing file history snapshots grouped by project. Pick which workspaces to permanently delete history for. Cannot be recovered."
+            "description": "⚠️ Clean Timeline History: opens a workspace picker showing file history snapshots grouped by project. Pick which workspaces to permanently delete history for. Cannot be recovered."
           }
         }
       },
@@ -143,7 +143,7 @@
           "maintenanceButler.showStatusBar": {
             "type": "boolean",
             "default": true,
-            "description": "Show the Maintenance Butler size indicator in the status bar. When disabled, no scan is performed at startup — use the command palette to run Clean or Disk Usage manually."
+            "description": "Show the Maintenance Butler size indicator in the status bar. When disabled, no scan is performed at startup: use the command palette to run Clean or Disk Usage manually."
           }
         }
       }
