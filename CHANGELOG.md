@@ -4,6 +4,43 @@ All notable changes to Maintenance Butler will be documented here.
 
 ## [Unreleased]
 
+## [1.10.18] - 2026-06-17
+
+### Changed
+- Disk Usage panel now closes automatically whenever the Clean command runs (from any source), preventing stale data from remaining visible after cleaning
+
+## [1.10.17] - 2026-06-17
+
+### Changed
+- Clean panel now opens immediately with a "Scanning…" state before the scan begins, pre-warming the Electron renderer process; panel content appears near-instantly after the scan completes instead of after a ~2 sec blank
+- Disk Usage panel closes when Clean opens (stale data prevention introduced here; formalised in v1.10.18)
+
+## [1.10.16] - 2026-06-17
+
+### Fixed
+- Intermediate build: attempted to resolve blank-panel delay via an HTML loading placeholder (superseded by v1.10.17)
+
+## [1.10.15] - 2026-06-17
+
+### Fixed
+- Intermediate build: attempted to keep the "Scanning…" notification alive until the webview signalled readiness (reverted; had timing issues with pre-existing panels)
+
+## [1.10.14] - 2026-06-17
+
+### Fixed
+- "Canceled" notification appearing after clicking "Restart Extensions" with the Clean panel open; VS Code was cancelling the still-pending async command handler on extension restart; fixed by using fire-and-forget (`void`) for `showCleanPanel`
+
+## [1.10.13] - 2026-06-17
+
+### Fixed
+- Clean panel content went blank for 2–4 seconds each time switching editor tabs; the webview JS context was being destroyed on hide; fixed with `retainContextWhenHidden: true` on both panels
+
+## [1.10.12] - 2026-06-17
+
+### Changed
+- Tab icons now use VS Code's product icon system (`ThemeIcon`) so they automatically adopt the inactive-tab foreground color when the panel is not focused
+- Increased spacing between icon and text on all Clean buttons (margin-right 5px → 8px)
+
 ## [1.10.11] - 2026-06-16
 
 ### Changed

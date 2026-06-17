@@ -37,6 +37,60 @@ export interface CleanPanelHandlers {
 let activeCleanPanel: vscode.WebviewPanel | undefined;
 let activeCleanMsgDisposable: vscode.Disposable | undefined;
 let activeDiskUsagePanel: vscode.WebviewPanel | undefined;
+
+function buildLoadingHtml(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  display: flex; align-items: center; justify-content: center;
+  height: 100vh;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-editor-background);
+}
+</style>
+</head>
+<body>Scanning…</body>
+</html>`;
+}
+
+export function createCleanPanelShell(extensionUri: vscode.Uri): void {
+  if (activeCleanPanel) {
+    activeCleanPanel.reveal(vscode.ViewColumn.One);
+    return;
+  }
+  const panel = vscode.window.createWebviewPanel(
+    'maintenanceButlerClean',
+    'Maintenance Butler: Clean',
+    vscode.ViewColumn.One,
+    { enableScripts: true, retainContextWhenHidden: true }
+  );
+  panel.iconPath = new vscode.ThemeIcon('maintenance-butler-icon');
+  if (!_fontUri) {
+    _fontUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'images', 'font-icons', 'font-icons.woff')).toString();
+    _cspSource = panel.webview.cspSource;
+  }
+  panel.webview.html = buildLoadingHtml();
+  activeCleanPanel = panel;
+  panel.onDidDispose(() => {
+    activeCleanPanel = undefined;
+    activeCleanMsgDisposable?.dispose();
+    activeCleanMsgDisposable = undefined;
+  });
+}
+
+export function disposeCleanPanel(): void {
+  activeCleanPanel?.dispose();
+}
+
+export function disposeDiskUsagePanel(): void {
+  activeDiskUsagePanel?.dispose();
+}
 let _fontUri = '';
 let _cspSource = '';
 
@@ -80,12 +134,9 @@ export async function showCleanPanel(
     'maintenanceButlerClean',
     'Maintenance Butler: Clean',
     vscode.ViewColumn.One,
-    { enableScripts: true }
+    { enableScripts: true, retainContextWhenHidden: true }
   );
-  panel.iconPath = {
-    light: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small.svg'),
-    dark: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small-dark.svg'),
-  };
+  panel.iconPath = new vscode.ThemeIcon('maintenance-butler-icon');
   if (!_fontUri) {
     _fontUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'images', 'font-icons', 'font-icons.woff')).toString();
     _cspSource = panel.webview.cspSource;
@@ -159,12 +210,9 @@ export function showDiskUsagePanel(
     'maintenanceButlerDiskUsage',
     'Maintenance Butler: Disk Usage',
     vscode.ViewColumn.One,
-    { enableScripts: true }
+    { enableScripts: true, retainContextWhenHidden: true }
   );
-  panel.iconPath = {
-    light: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small.svg'),
-    dark: vscode.Uri.joinPath(extensionUri, 'images', 'icon-small-dark.svg'),
-  };
+  panel.iconPath = new vscode.ThemeIcon('maintenance-butler-icon');
   if (!_fontUri) {
     _fontUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'images', 'font-icons', 'font-icons.woff')).toString();
     _cspSource = panel.webview.cspSource;
@@ -217,7 +265,7 @@ function buildDiskUsageHtml(results: ScanResult[], installs: VSCodeInstall[]): s
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 @font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
-.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 8px; }
 :root {
   --mb-card-bg: var(--vscode-editorWidget-background, #1c2c35);
   --mb-card-shadow: 0 0 0 1px rgba(128, 128, 128, 0.12), 0 6px 24px rgba(0, 0, 0, 0.28);
@@ -282,7 +330,7 @@ body.vscode-high-contrast { --mb-danger: #ffc000; }
 .btn-primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground); }
 .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 @font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
-.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 8px; }
 </style>
 </head>
 <body>
@@ -347,7 +395,7 @@ function buildHtml(items: SerializedItem[], totalBytes: number, nonce: string, r
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 @font-face { font-family: 'mb-icons'; src: url('${_fontUri}') format('woff'); }
-.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 5px; }
+.mb-icon { font-family: 'mb-icons'; font-style: normal; font-size: 1.1em; line-height: 1; vertical-align: middle; margin-right: 8px; }
 :root {
   --mb-card-bg: var(--vscode-editorWidget-background, #1c2c35);
   --mb-card-shadow: 0 0 0 1px rgba(128, 128, 128, 0.12), 0 6px 24px rgba(0, 0, 0, 0.28);

@@ -3,7 +3,7 @@ import { detectInstalls } from './paths';
 import { scanAll } from './scanner';
 import { cleanTarget } from './cleaner';
 import { ScanResult } from './types';
-import { showCleanPanel, buildCleanPanelHtml, showDiskUsagePanel } from './webview';
+import { showCleanPanel, buildCleanPanelHtml, showDiskUsagePanel, createCleanPanelShell, disposeCleanPanel, disposeDiskUsagePanel } from './webview';
 
 let statusBarItem: vscode.StatusBarItem | undefined;
 let _extensionUri: vscode.Uri;
@@ -67,6 +67,9 @@ async function runClean(): Promise<void> {
     return;
   }
 
+  createCleanPanelShell(_extensionUri);
+  disposeDiskUsagePanel();
+
   let results: ScanResult[] = [];
   await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: 'Maintenance Butler: Scanning…', cancellable: false },
@@ -76,13 +79,13 @@ async function runClean(): Promise<void> {
   const config = vscode.workspace.getConfiguration('maintenanceButler');
   const multiInstall = installs.length > 1;
 
-  const cleanable = results;
-  if (cleanable.every(r => r.sizeBytes === 0 && r.itemCount === 0)) {
+  if (results.every(r => r.sizeBytes === 0 && r.itemCount === 0)) {
+    disposeCleanPanel();
     vscode.window.showInformationMessage('Maintenance Butler: Nothing to clean, already tidy!');
     return;
   }
 
-  await showCleanPanel(cleanable, config, multiInstall, _extensionUri, {
+  void showCleanPanel(results, config, multiInstall, _extensionUri, {
     onClean: async (selection, panel) => {
       const { selected: selectedResults, workspaceStorageMap } = selection;
 

@@ -2,15 +2,26 @@
   "name": "maintenance-butler",
   "displayName": "Maintenance Butler",
   "description": "Reclaim disk space by cleaning VS Code caches, logs, old extension versions, and workspace history",
-  "version": "1.10.11",
+  "version": "1.10.18",
   "publisher": "spectabile",
   "license": "MIT",
   "engines": {
     "vscode": "^1.74.0"
   },
   "icon": "images/icon.png",
-  "categories": ["Other"],
-  "keywords": ["cleanup", "cache", "maintenance", "disk space", "logs", "history", "workspace", "cleaner"],
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "cleanup",
+    "cache",
+    "maintenance",
+    "disk space",
+    "logs",
+    "history",
+    "workspace",
+    "cleaner"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/spectabile/maintenance-butler"
